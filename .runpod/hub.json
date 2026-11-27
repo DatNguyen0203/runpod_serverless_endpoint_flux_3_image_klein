@@ -1,0 +1,16 @@
+{
+  "title": "FLUX.3 Image Klein",
+  "description": "Serverless endpoint for Black Forest Labs FLUX.3 Image Klein (5.6B, step-distilled). Text-to-image and multi-reference image editing (up to 10 refs) in one 16-step model. FP8 on Ada GPUs, bf16 + CPU offload otherwise. Populate a Network Volume with scripts/seed_volume.py so the 47GB model downloads once and persists.",
+  "type": "serverless",
+  "category": "image",
+  "iconUrl": "https://raw.githubusercontent.com/wlsdml1114/Engui_Studio/main/assets/logo.png",
+  "config": {
+    "runsOn": "GPU",
+    "containerDiskInGb": 40,
+    "gpuCount": 1,
+    "gpuIds": "ADA_24,ADA_48_PRO",
+    "allowedCudaVersions": [
+      "12.8"
+    ]
+  }
+}

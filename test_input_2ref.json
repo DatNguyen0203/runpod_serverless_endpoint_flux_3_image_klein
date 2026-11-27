@@ -1,0 +1,14 @@
+{
+  "input": {
+    "prompt": "Place the dog from reference image 1 into the cozy interior scene of reference image 2, matching the warm window light, keep the dog's fur and markings exactly, natural perspective, photorealistic",
+    "reference_images": [
+      "https://images.unsplash.com/photo-1517849845537-4d257902454a?w=1024",
+      "https://images.unsplash.com/photo-1513694203232-719a280e022f?w=1024"
+    ],
+    "num_images_per_prompt": 1,
+    "num_inference_steps": 16,
+    "seed": 7,
+    "output_format": "webp",
+    "quality": 90
+  }
+}

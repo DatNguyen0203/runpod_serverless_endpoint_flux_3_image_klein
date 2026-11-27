@@ -1,0 +1,10 @@
+{
+  "input": {
+    "prompt": "A red fox curled up in a snow-covered forest clearing at golden hour, soft rim light, shallow depth of field, cinematic photograph",
+    "num_images_per_prompt": 1,
+    "num_inference_steps": 16,
+    "seed": 42,
+    "output_format": "webp",
+    "quality": 90
+  }
+}

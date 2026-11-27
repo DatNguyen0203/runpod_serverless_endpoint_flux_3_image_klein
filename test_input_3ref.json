@@ -1,0 +1,14 @@
+{
+  "input": {
+    "prompt": "Compose a new portrait: the person from reference image 1 wearing the jacket from reference image 2, standing in the street scene from reference image 3, consistent lighting and scale across all three references, photorealistic editorial photo",
+    "reference_images": [
+      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=1024",
+      "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=1024",
+      "https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=1024"
+    ],
+    "num_images_per_prompt": 1,
+    "num_inference_steps": 16,
+    "seed": 11,
+    "output_format": "png"
+  }
+}
