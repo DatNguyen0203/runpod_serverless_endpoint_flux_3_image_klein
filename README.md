@@ -123,6 +123,9 @@ and, after 90 s (`--queue-hint-after`), explains what a cold start is waiting on
 keeps reconnecting until the job reaches a terminal status (`--once` to stop after one
 connection) — a queued job has no worker, hence no logs yet.
 
+Set `ENV_FILE=/path/to/.env` to read a different file (the offline test harness uses this so it
+never touches the repo's `.env`). If config is missing, the client prints which `.env` it loaded.
+
 ## API
 
 ```json

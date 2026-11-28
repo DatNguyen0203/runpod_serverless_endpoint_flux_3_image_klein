@@ -25,11 +25,21 @@ import urllib.request
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO_ROOT)
 
-from _dotenv import find_and_load  # noqa: E402  (needs REPO_ROOT on sys.path)
+from _dotenv import find_and_load, load_dotenv  # noqa: E402  (needs REPO_ROOT on sys.path)
 
 # Same `.env` as handler.py / scripts/seed_volume.py. Real env vars win, so this
-# is a no-op on a worker and only affects local runs.
-find_and_load(REPO_ROOT)
+# is a no-op on a worker and only affects local runs. `ENV_FILE` points at an
+# explicit file instead of searching, which tests use so they never touch the
+# repo's `.env`.
+ENV_PATH = None
+if os.environ.get("ENV_FILE"):
+    ENV_PATH = os.path.abspath(os.environ["ENV_FILE"])
+    if not os.path.isfile(ENV_PATH):
+        print(f"ERROR: ENV_FILE={ENV_PATH} does not exist", file=sys.stderr)
+        raise SystemExit(2)
+    load_dotenv(ENV_PATH)
+else:
+    ENV_PATH = find_and_load(REPO_ROOT)
 
 DEFAULT_BASE = "https://api.runpod.ai/v2"
 TERMINAL_STATUSES = ("COMPLETED", "FAILED", "CANCELLED", "TIMED_OUT")
@@ -46,8 +56,9 @@ def _config():
         if not value
     ]
     if missing:
+        where = f"loaded {ENV_PATH}" if ENV_PATH else f"no .env found from {REPO_ROOT} upward"
         print(
-            f"ERROR: {' and '.join(missing)} not set. Add them to .env "
+            f"ERROR: {' and '.join(missing)} not set ({where}). Add them to .env "
             "(cp .env.example .env) or export them.",
             file=sys.stderr,
         )
