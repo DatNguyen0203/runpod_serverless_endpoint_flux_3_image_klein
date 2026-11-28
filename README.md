@@ -100,6 +100,26 @@ python scripts/seed_volume.py --dest /runpod-volume/flux-3-image-klein
 so the same code behaves normally on RunPod where no `.env` exists. On a serverless
 worker, set these as endpoint environment variables instead.
 
+## Drive the endpoint from the CLI (`.env`)
+
+`scripts/runpod_client.py` submits and tracks jobs on a deployed endpoint. It reads the
+same `.env` (`RUNPOD_API_KEY`, `RUNPOD_ENDPOINT_ID`, optional `RUNPOD_API_BASE`) and uses
+only the stdlib, so no `export` and no `pip install` are needed:
+
+```bash
+cp .env.example .env      # fill in RUNPOD_API_KEY and RUNPOD_ENDPOINT_ID
+python scripts/runpod_client.py health
+python scripts/runpod_client.py run --input test_input.json   # async /run -> job id
+python scripts/runpod_client.py status <job_id> --watch       # poll + save images
+python scripts/runpod_client.py logs <job_id>                 # live worker stdout (SSE)
+python scripts/runpod_client.py cancel <job_id>
+```
+
+Use `--sync` for `/runsync` (**warm worker only** — it cannot survive a cold start),
+`--prompt "..."` instead of `--input`, and `--out-dir` to change where base64 images are
+written (default `outputs/`). `status` prints the metadata (not the blobs) and exits
+non-zero when the job did not `COMPLETE`.
+
 ## API
 
 ```json
@@ -147,6 +167,7 @@ On failure: `{"error": "..."}`.
 - `Dockerfile` — CUDA 12.8 **runtime** / PyTorch 2.9.1 / diffusers 0.43.0, pinned, no model baked
 - `handler.py` — from_pretrained baseline → FP8 overlay → OOM retry; S3 output; per-phase timings
 - `scripts/seed_volume.py` — one-time volume population
+- `scripts/runpod_client.py` — `.env`-driven CLI: `run` / `status` / `logs` / `cancel` / `health`
 - `test_input.json`, `test_input_2ref.json`, `test_input_3ref.json` — local validation
 - `docs/RUNBOOK.md` — step-by-step: seed pod, volume, validation, endpoint, S3/R2, troubleshooting
 - `.runpod/hub.json` — Hub config

@@ -125,6 +125,10 @@ export HF_HUB_ENABLE_HF_TRANSFER=1     # fast parallel download (already set in 
 python scripts/seed_volume.py --dest /runpod-volume/flux-3-image-klein
 ```
 
+`seed_volume.py` / `handler.py` also auto-load a local `.env` (`cp .env.example .env`), so on
+your Mac you can skip the exports above. On a pod the exports are required — the image
+deliberately contains **no** `.env`.
+
 What it does: `snapshot_download` of **only** the runtime files (`*.json`, `*.safetensors`,
 `*.txt`, `*.md`), **skipping `variants/nvfp4`** (Blackwell-only) and preview images. It also
 skips the 9B prompt upsampler unless you pass `--with-upsampler`.
@@ -286,12 +290,28 @@ scp -P <POD_SSH_PORT> -r root@<POD_IP>:/app/outputs .
 
 ## Step 11 **(local)** — Smoke test
 
+Put the credentials in `.env` once — the CLI reads it directly, so there are no exports to
+forget:
+
 ```bash
-export RUNPOD_API_KEY=rpa_xxxxxxxxxxxxxxxx
-export ENDPOINT_ID=xxxxxxxxxxxxxxxx
+cp .env.example .env
+# then edit .env:
+#   RUNPOD_API_KEY=rpa_...
+#   RUNPOD_ENDPOINT_ID=...
 ```
 
 Submit **asynchronously** first — a multi-minute cold start is not what `/runsync` is for:
+
+```bash
+python scripts/runpod_client.py run --input test_input.json
+# -> {"id": "<JOB_ID>", "status": "IN_QUEUE"}
+python scripts/runpod_client.py status <JOB_ID> --watch   # polls until terminal
+python scripts/runpod_client.py logs <JOB_ID>             # live worker stdout (SSE)
+```
+
+`status --watch` prints the metadata (never the base64 blobs) and writes inline images to
+`outputs/<JOB_ID>_0.webp`. It exits non-zero when the job did not `COMPLETE`. The equivalent
+raw curl:
 
 ```bash
 curl -s -X POST "https://api.runpod.ai/v2/$ENDPOINT_ID/run" \
@@ -320,6 +340,10 @@ A successful cold-start response looks like:
 ```
 
 Once a worker is warm, `/runsync` is fine for interactive use:
+
+```bash
+python scripts/runpod_client.py run --prompt "a red fox in a snowy forest at golden hour" --sync
+```
 
 ```bash
 curl -s -X POST "https://api.runpod.ai/v2/$ENDPOINT_ID/runsync" \
