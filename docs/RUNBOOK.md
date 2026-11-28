@@ -403,6 +403,9 @@ the saved file should have come from the bucket URL.
 | `timings.denoise` > 60 s | running with CPU offload | as above, or lower `width`/`height` |
 | `timings.load` > 600 s | volume throughput (~200–400 MB/s standard) | high-performance tier, or smaller model dir |
 | Job killed after 10 min | default `executionTimeout` | raise to `900000` ms |
+| Job `IN_QUEUE` for 10+ min, `health` shows `initializing=0`, `running=0`, `throttled=0` | no worker was ever created: the endpoint is pinned to the volume's datacenter (EU-RO-1) and only accepts the listed GPU types | widen GPU types (e.g. `ADA_24,ADA_48_PRO,AMPERE_24`), then cancel + resubmit; if it persists, read the endpoint's **Workers** tab — it names the reason (waiting for GPU / image pull / volume mount) |
+| `health` shows `idle`/`ready` = your `workersMax` | those are capacity slots, not live containers | do not read it as "workers are up"; `initializing`/`running` are the real signals |
+| `logs <job_id>` prints only `[IN_QUEUE]` | the container has not started, so there is no stdout yet | expected before a worker exists; check the Workers tab |
 | `/runsync` times out / `404` | cold start + short result retention | use `/run` + `/status` |
 | Job stuck `IN_QUEUE` | no worker schedulable (GPU/datacenter) | check GPU availability in the volume's datacenter, raise max workers |
 | `unexpected keyword argument 'boxes'` | older diffusers | keep the pinned `diffusers==0.43.0` |
