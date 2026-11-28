@@ -45,8 +45,9 @@ curl -s -o /dev/null -w '%{http_code}\n' \
    <https://console.runpod.io/pods> → *GPU filter* for the same datacenter before committing.
    You cannot move the volume later.
 3. **Name**: `flux3-weights`
-4. **Size**: `100` GB (model is ~45–50 GB; leaves headroom). Size can be increased later but
-   never decreased.
+4. **Size**: `50` GB is enough (measured: **38.0 GB** of weights; ~11 GB left over).
+   Go to 80–100 GB **only** if you plan `--with-upsampler` (+19 GB) — a volume can be
+   increased later but never decreased.
 5. **Storage tier**: **Standard** (200–400 MB/s is enough; high-performance costs more).
 6. **Create**.
 
@@ -136,7 +137,9 @@ ls /runpod-volume/flux-3-image-klein
 ls -lh /runpod-volume/flux-3-image-klein/variants/fp8r/
 ```
 
-Expect ~45–50 GB, `modular_model_index.json` + `transformer/` + `text_encoder/` + `vae/`, and
+Expect **~38 GB** (and the script prints a `space: ...` line first — with a 50 GB volume you
+should see ~11 GB left after the download), `modular_model_index.json` + `transformer/` +
+`text_encoder/` + `vae/`, and
 `variants/fp8r/model.safetensors` present (⚠️ if that file is missing you can only run bf16 —
 tell me).
 
@@ -233,7 +236,7 @@ I then re-pin `Dockerfile` from your `freeze.txt` and fix whatever the run expos
 
 ## Step 9 **(local, browser)** — Tear down the pod, keep the volume
 
-**Pods → your pod → Terminate**. **Do not delete `flux3-weights`** — it holds the ~47 GB
+**Pods → your pod → Terminate**. **Do not delete `flux3-weights`** — it holds the ~38 GB
 download and the endpoint will use it.
 
 ```bash

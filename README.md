@@ -51,7 +51,7 @@ Short version on a pod that has the image and the volume mounted at `/runpod-vol
 
 ```bash
 export HF_TOKEN=hf_...        # license already accepted on that account
-python scripts/seed_volume.py --dest /runpod-volume/flux-3-image-klein   # once, ~47GB
+python scripts/seed_volume.py --dest /runpod-volume/flux-3-image-klein   # once, ~38GB
 export FLUX3_MODEL_DIR=/runpod-volume/flux-3-image-klein
 
 python handler.py --input test_input.json        # writes outputs/test_input_0.webp
