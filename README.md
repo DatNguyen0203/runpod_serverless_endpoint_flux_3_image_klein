@@ -111,14 +111,17 @@ cp .env.example .env      # fill in RUNPOD_API_KEY and RUNPOD_ENDPOINT_ID
 python scripts/runpod_client.py health
 python scripts/runpod_client.py run --input test_input.json   # async /run -> job id
 python scripts/runpod_client.py status <job_id> --watch       # poll + save images
-python scripts/runpod_client.py logs <job_id>                 # live worker stdout (SSE)
+python scripts/runpod_client.py logs <job_id>                 # live worker stdout (SSE, follows)
 python scripts/runpod_client.py cancel <job_id>
 ```
 
 Use `--sync` for `/runsync` (**warm worker only** — it cannot survive a cold start),
 `--prompt "..."` instead of `--input`, and `--out-dir` to change where base64 images are
 written (default `outputs/`). `status` prints the metadata (not the blobs) and exits
-non-zero when the job did not `COMPLETE`.
+non-zero when the job did not `COMPLETE`; while the job is queued it shows the queue delay
+and, after 90 s (`--queue-hint-after`), explains what a cold start is waiting on. `logs`
+keeps reconnecting until the job reaches a terminal status (`--once` to stop after one
+connection) — a queued job has no worker, hence no logs yet.
 
 ## API
 

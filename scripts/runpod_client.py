@@ -153,15 +153,31 @@ def cmd_run(args):
     return 0
 
 
+QUEUE_HINT = (
+    "no worker has taken the job yet. A cold start means: pull the image (~12 GB), start the "
+    "container, then load the model. Check the endpoint's Workers tab for 'initializing' vs "
+    "'waiting for GPU capacity', that Max workers > 0, and that the network volume is attached. "
+    "Queue time does not count against executionTimeout."
+)
+
+
 def cmd_status(args):
     key, endpoint, base = _config()
-    deadline = time.time() + args.timeout
+    started = time.time()
+    deadline = started + args.timeout
+    hinted = False
     while True:
         result = _call(key, base, endpoint, f"status/{args.job_id}")
         status = result.get("status", "?")
         if not args.watch or status in TERMINAL_STATUSES:
             break
-        print(f"[{time.strftime('%H:%M:%S')}] {status}", file=sys.stderr, flush=True)
+        delay = result.get("delayTime")
+        waited = f" (queued {delay / 1000:.0f}s)" if isinstance(delay, (int, float)) else ""
+        print(f"[{time.strftime('%H:%M:%S')}] {status}{waited}", file=sys.stderr, flush=True)
+        elapsed = time.time() - started
+        if status == "IN_QUEUE" and not hinted and 0 < args.queue_hint_after <= elapsed:
+            print(f"hint: after {int(elapsed)}s, {QUEUE_HINT}", file=sys.stderr, flush=True)
+            hinted = True
         if time.time() + args.interval > deadline:
             print("ERROR: timed out waiting for the job to finish", file=sys.stderr)
             return 1
@@ -173,15 +189,15 @@ def cmd_status(args):
     return 0 if result.get("status") == "COMPLETED" else 1
 
 
-def cmd_logs(args):
-    """Stream worker stdout for a job via the RunPod SSE endpoint (best effort)."""
-    key, endpoint, base = _config()
-    url = f"{base}/{endpoint}/stream/{args.job_id}"
+def _stream_once(key, base, endpoint, job_id, timeout):
+    """Drain one SSE connection; return the last status seen (``None`` if none)."""
+    url = f"{base}/{endpoint}/stream/{job_id}"
     request = urllib.request.Request(url)
     request.add_header("authorization", f"Bearer {key}")
     request.add_header("accept", "text/event-stream")
+    last_status = None
     try:
-        with urllib.request.urlopen(request, timeout=args.timeout) as response:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
             for raw in response:
                 line = raw.decode("utf-8", errors="replace").rstrip("\r\n")
                 if not line or line.startswith(":"):
@@ -197,17 +213,39 @@ def cmd_logs(args):
                     continue
                 message = event.get("output") or event.get("error") or ""
                 status = event.get("status", "")
+                last_status = status or last_status
                 print(f"[{status}] {message}" if message else f"[{status}]", flush=True)
                 if status in TERMINAL_STATUSES:
                     break
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")
         print(f"HTTP {exc.code} {url}\n{detail}", file=sys.stderr)
-        return 1
-    except urllib.error.URLError as exc:
-        print(f"network error talking to {url}: {exc.reason}", file=sys.stderr)
-        return 1
-    return 0
+        raise SystemExit(1)
+    except (urllib.error.URLError, TimeoutError) as exc:
+        print(f"stream closed: {getattr(exc, 'reason', exc)}", file=sys.stderr)
+    return last_status
+
+
+def cmd_logs(args):
+    """Stream worker stdout; keep reconnecting while the job is not terminal."""
+    key, endpoint, base = _config()
+    hinted = False
+    while True:
+        status = _stream_once(key, base, endpoint, args.job_id, args.timeout)
+        if status == "IN_QUEUE" and not hinted:
+            print(
+                "hint: the job is queued, so the worker has not started and has no logs yet "
+                "(image pull / model download happen inside the worker).",
+                file=sys.stderr,
+                flush=True,
+            )
+            hinted = True
+        if args.once or status in TERMINAL_STATUSES:
+            return 0
+        current = _call(key, base, endpoint, f"status/{args.job_id}").get("status")
+        if current in TERMINAL_STATUSES:
+            return 0
+        time.sleep(args.interval)
 
 
 def cmd_cancel(args):
@@ -243,11 +281,20 @@ def main(argv=None):
     status.add_argument("--interval", type=int, default=20, help="seconds between polls")
     status.add_argument("--timeout", type=int, default=3900, help="give up after this many seconds")
     status.add_argument("--out-dir", default="outputs", help="where base64 images are written")
+    status.add_argument(
+        "--queue-hint-after",
+        type=int,
+        default=90,
+        metavar="SECONDS",
+        help="explain a long queue wait after this many seconds (0 disables)",
+    )
     status.set_defaults(func=cmd_status)
 
-    logs = sub.add_parser("logs", help="stream worker logs for a job")
+    logs = sub.add_parser("logs", help="stream worker logs for a job (follows by default)")
     logs.add_argument("job_id")
-    logs.add_argument("--timeout", type=int, default=3600, help="read timeout in seconds")
+    logs.add_argument("--once", action="store_true", help="exit when the stream closes")
+    logs.add_argument("--interval", type=int, default=10, help="seconds between reconnects")
+    logs.add_argument("--timeout", type=int, default=300, help="per-connection read timeout")
     logs.set_defaults(func=cmd_logs)
 
     cancel = sub.add_parser("cancel", help="cancel a queued/running job")
