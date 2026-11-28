@@ -662,13 +662,41 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", help="path to a test_input.json for a single local run")
+    parser.add_argument("--out-dir", default="outputs", help="local mode: where to save the images (default: outputs)")
     args, _ = parser.parse_known_args()
 
     if args.input:
+        # Local validation run: one job, images saved to disk so they can be inspected.
         with open(args.input, "r", encoding="utf-8") as f:
             payload = json.load(f)
         result = handler({"input": payload.get("input", payload)})
-        print(json.dumps(result, indent=2)[:4000])
+
+        saved = []
+        if "error" not in result:
+            ext = _FORMAT_EXT.get(result.get("output_format") or "webp", "webp")
+            stem = os.path.splitext(os.path.basename(args.input))[0]
+            os.makedirs(args.out_dir, exist_ok=True)
+            for i, item in enumerate(result.get("images") or []):
+                if item.startswith("data:"):
+                    raw = base64.b64decode(item.split(",", 1)[1])
+                else:
+                    import requests
+
+                    resp = requests.get(item, timeout=120)
+                    resp.raise_for_status()
+                    raw = resp.content
+                path = os.path.abspath(os.path.join(args.out_dir, f"{stem}_{i}.{ext}"))
+                with open(path, "wb") as f:
+                    f.write(raw)
+                saved.append(path)
+
+        # Print metadata only: inline base64 payloads would hide the timings/peak VRAM.
+        meta = {k: v for k, v in result.items() if k != "images"}
+        if saved:
+            meta["images"] = saved
+        elif "images" in result:
+            meta["images"] = [str(i)[:64] + "..." for i in result["images"]]
+        print(json.dumps(meta, indent=2))
     else:
         # Warm the model in the background so the worker pings RunPod immediately;
         # the first job blocks on the same lock until weights are ready.

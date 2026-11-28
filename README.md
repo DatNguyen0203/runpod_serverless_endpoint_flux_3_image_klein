@@ -44,15 +44,24 @@ Build on amd64 CI (GitHub Actions) or an amd64 VM. `.runpod/hub.json` carries th
 
 ## Validate on a 4090 pod (before serverless)
 
-1. Start a GPU pod with the image + volume mounted; `export HF_TOKEN=...`.
-2. Seed the volume (if not already).
-3. Run each test input locally (prints JSON + per-phase timings + peak VRAM):
-   ```bash
-   python handler.py --input test_input.json
-   python handler.py --input test_input_2ref.json
-   python handler.py --input test_input_3ref.json
-   ```
-4. Confirm `precision`, `peak_vram_gb`, and the `timings.encode|denoise|decode` split.
+Full click-by-click walkthrough (volume creation, pod setup, seeding, reading logs, endpoint
+creation, S3/R2, troubleshooting): **[`docs/RUNBOOK.md`](docs/RUNBOOK.md)**.
+
+Short version on a pod that has the image and the volume mounted at `/runpod-volume`:
+
+```bash
+export HF_TOKEN=hf_...        # license already accepted on that account
+python scripts/seed_volume.py --dest /runpod-volume/flux-3-image-klein   # once, ~47GB
+export FLUX3_MODEL_DIR=/runpod-volume/flux-3-image-klein
+
+python handler.py --input test_input.json        # writes outputs/test_input_0.webp
+python handler.py --input test_input_2ref.json
+python handler.py --input test_input_3ref.json
+```
+
+Each run prints a metadata JSON (**no** inline base64, so `timings` is never truncated) with
+`precision`, `peak_vram_gb`, and the `timings.load|preprocess|encode|denoise|decode|upload`
+split, and saves the images to `--out-dir` (default `outputs`).
 
 ## Env
 
@@ -124,5 +133,6 @@ On failure: `{"error": "..."}`.
 - `handler.py` — from_pretrained baseline → FP8 overlay → OOM retry; S3 output; per-phase timings
 - `scripts/seed_volume.py` — one-time volume population
 - `test_input.json`, `test_input_2ref.json`, `test_input_3ref.json` — local validation
+- `docs/RUNBOOK.md` — step-by-step: seed pod, volume, validation, endpoint, S3/R2, troubleshooting
 - `.runpod/hub.json` — Hub config
 
