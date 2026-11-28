@@ -32,6 +32,12 @@ import traceback
 
 import runpod
 
+from _dotenv import find_and_load
+
+# Local dev: load a `.env` next to this file. Never overrides real env vars, so
+# RunPod-injected config wins and nothing changes when `.env` is absent.
+find_and_load(os.path.dirname(os.path.abspath(__file__)))
+
 MODEL_ID = os.environ.get("MODEL_ID", "black-forest-labs/flux-3-image-klein")
 UPSAMPLER_ID = os.environ.get("UPSAMPLER_ID", "black-forest-labs/flux-3-image-klein-pup")
 HF_TOKEN = os.environ.get("HF_TOKEN") or os.environ.get("HUGGING_FACE_HUB_TOKEN")

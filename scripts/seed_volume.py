@@ -19,6 +19,14 @@ import os
 import shutil
 import sys
 
+# Allow importing the repo-root `.env` helper when run as `python scripts/seed_volume.py`.
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, _REPO_ROOT)
+from _dotenv import find_and_load  # noqa: E402
+
+# Local dev: load the repo-root `.env`. Never overrides real env vars.
+find_and_load(_REPO_ROOT)
+
 MODEL_ID = os.environ.get("MODEL_ID", "black-forest-labs/flux-3-image-klein")
 UPSAMPLER_ID = os.environ.get("UPSAMPLER_ID", "black-forest-labs/flux-3-image-klein-pup")
 DEFAULT_DEST = os.path.join(os.environ.get("RUNPOD_VOLUME_PATH", "/runpod-volume"), "flux-3-image-klein")

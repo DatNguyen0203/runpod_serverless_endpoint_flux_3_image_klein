@@ -85,6 +85,21 @@ split, and saves the images to `--out-dir` (default `outputs`).
 | `S3_PUBLIC_BASE_URL` | — | public domain; else presigned URLs |
 | `S3_URL_EXPIRES` | `3600` | presigned URL TTL (s) |
 
+### Local development (`.env`)
+
+Copy the template and fill in secrets, then run locally as usual:
+
+```bash
+cp .env.example .env          # then set HF_TOKEN in .env
+python handler.py --input test_input.json
+python scripts/seed_volume.py --dest /runpod-volume/flux-3-image-klein
+```
+
+`.env` is gitignored and auto-loaded by both `handler.py` and `scripts/seed_volume.py`
+(searched upward from the file's directory). **Real environment variables always win**,
+so the same code behaves normally on RunPod where no `.env` exists. On a serverless
+worker, set these as endpoint environment variables instead.
+
 ## API
 
 ```json
