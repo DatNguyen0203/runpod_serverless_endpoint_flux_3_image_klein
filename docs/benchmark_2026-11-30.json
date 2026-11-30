@@ -1,0 +1,73 @@
+{
+  "endpoint": "ntyh1pb0c5mwx0",
+  "rate_assumption_usd_per_second": 0.00052,
+  "rate_source": "Earlier dashboard screenshot. Current worker rate and billing unverified.",
+  "jobs": [
+    {
+      "delayTime": 50462,
+      "error": "ValueError('`height` and `width` have to be divisible by 16 but are 1080 and 1920.')",
+      "executionTime": 42421,
+      "id": "1b9f5563-3e65-4dc2-8af3-a223d1915fdf-e1",
+      "status": "FAILED",
+      "workerId": "7mavmnol9awibm"
+    },
+    {
+      "delayTime": 21603,
+      "executionTime": 5461,
+      "id": "9ad3d691-f277-4889-a04f-e265e920aaa5-e1",
+      "output": {
+        "height": 1088,
+        "num_images": 1,
+        "num_inference_steps": 8,
+        "num_reference_images": 0,
+        "output_format": "jpeg",
+        "peak_vram_gb": 23.64,
+        "precision": "fp8",
+        "prompt": "A red fox curled up in a snow-covered forest clearing at golden hour, soft rim light, shallow depth of field, cinematic photograph",
+        "seed": 42,
+        "storage": "base64",
+        "timings": {
+          "decode": 0,
+          "denoise": 4.554,
+          "encode": 0.014,
+          "generate_total": 5.207,
+          "load": 42.08,
+          "preprocess": 0,
+          "upload": 0.008
+        },
+        "width": 1920
+      },
+      "status": "COMPLETED",
+      "workerId": "7mavmnol9awibm"
+    },
+    {
+      "delayTime": 2152,
+      "executionTime": 9837,
+      "id": "4323686b-e30a-447c-a142-90cc6f98b4d0-e1",
+      "output": {
+        "height": 1088,
+        "num_images": 1,
+        "num_inference_steps": 16,
+        "num_reference_images": 0,
+        "output_format": "jpeg",
+        "peak_vram_gb": 23.64,
+        "precision": "fp8",
+        "prompt": "A red fox curled up in a snow-covered forest clearing at golden hour, soft rim light, shallow depth of field, cinematic photograph",
+        "seed": 42,
+        "storage": "base64",
+        "timings": {
+          "decode": 0,
+          "denoise": 9.043,
+          "encode": 0.018,
+          "generate_total": 9.543,
+          "load": 42.08,
+          "preprocess": 0,
+          "upload": 0.003
+        },
+        "width": 1920
+      },
+      "status": "COMPLETED",
+      "workerId": "7mavmnol9awibm"
+    }
+  ]
+}
