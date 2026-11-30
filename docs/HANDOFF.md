@@ -2,11 +2,12 @@
 
 Updated 2026-11-30, Asia/Ho_Chi_Minh. Read [TERRA_PLAN.md](TERRA_PLAN.md) for implementation details and acceptance checks.
 
-**Next action:** Start checkpoint 2 by displaying the effective endpoint ID and correcting the CLI worker-log guidance. See `git log -5 --oneline` for checkpoint commits.
+**Next action:** Prioritize the 1080p cost acceptance section of TERRA_PLAN.md. Restore local API access to the dashboard endpoint, confirm benchmark spend and traffic, then validate the crop-enabled release with a short idle timeout. Checkpoint 2 follows. See `git log -5 --oneline` for checkpoint commits.
 
 | Checkpoint | State | Evidence or next check |
 |---|---|---|
 | Dashboard smoke test | Passed | Endpoint `ntyh1pb0c5mwx0`, job `0db145a0-ed0c-44c9-8b46-7a313b049293-e2`, RTX 5090, 768 × 768 WebP, FP8. Delay 32.61 s, execution 30.22 s, peak allocated VRAM 17.88 GB. |
+| 1080p cost | Open | Local handler crop and JPEG decode passed with mocked inference at 1920 × 1080 and 768². Live health for the correct ID returned 403. Control plane confirmed idleTimeout=3600. Release deployment, paid benchmark, and billing evidence pending. |
 | 1. CLI exit codes | Complete | Reproduced false-success responses and corrected sync and status exit codes. `python3 -m unittest discover -s tests -p test_runpod_client.py` passed (4 tests). |
 | 2. Endpoint identity and logs | Pending | CLI currently calls job-output stream for startup logs. |
 | 3. README and runbook | Pending | Check examples against updated CLI. |

@@ -601,8 +601,10 @@ def generate(job_input):
         kwargs["image"] = refs
     if boxes is not None:
         kwargs["boxes"] = boxes
+    full_hd = (width, height) == (1920, 1080)
     if height is not None:
-        kwargs["height"] = height
+        # Generate on the latent grid, then crop four rows from each edge.
+        kwargs["height"] = 1088 if full_hd else height
     if width is not None:
         kwargs["width"] = width
 
@@ -621,6 +623,10 @@ def generate(job_input):
     peak_gb = torch.cuda.max_memory_allocated() / 1e9 if torch.cuda.is_available() else 0.0
 
     t_up0 = time.perf_counter()
+    if full_hd:
+        if not images or any(image.size != (1920, 1088) for image in images):
+            raise ValueError("expected 1920 x 1088 pipeline output for the 1080p crop")
+        images = [image.crop((0, 4, 1920, 1084)) for image in images]
     items, storage = _render(images, fmt, quality)
     upload_s = time.perf_counter() - t_up0
 
