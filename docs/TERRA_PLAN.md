@@ -1,0 +1,51 @@
+# FLUX Klein CLI fixes and deployment verification
+
+Start with [HANDOFF.md](HANDOFF.md) for current progress. The dashboard smoke test passed. The deliverables here are a reliable local CLI, accurate operational guidance, and evidence about the remaining deployment questions. Work through the checkpoints independently so another agent can take over after any commit.
+
+## 1. Make command exit codes reflect the job result
+
+In `scripts/runpod_client.py`, inspect `report`, `cmd_run`, and `cmd_status`. Keep image decoding, URL reporting, CLI arguments, and watch timeouts compatible. Share the result evaluation for synchronous runs and status checks. A nonempty top-level error, a failed terminal status, or a nonempty dictionary `output.error` must yield a nonzero process exit. Print the actionable error once, without dumping image data. If a synchronous call returns a pending job ID, show the status command and clearly indicate that completion is pending. Preserve successful asynchronous submission of a queued job.
+
+Add targeted offline tests in `tests/test_runpod_client.py` using stdlib unittest. Exercise the command entry points with mocked RunPod responses. Isolate the environment with a temporary `ENV_FILE` before importing the CLI, fake credentials, and a temporary output directory. Cover these cases:
+
+| Response | Expected behavior |
+|---|---|
+| COMPLETED with an inline image | Sync and status exit zero and save the decoded bytes |
+| COMPLETED with an S3 URL | Both exit zero and report the URL |
+| COMPLETED with output.error | Both exit nonzero and display the handler error |
+| FAILED with a top-level error, CANCELLED, TIMED_OUT | Both exit nonzero |
+| IN_QUEUE followed by COMPLETED | Async submission succeeds immediately. Status watch polls and returns the final outcome |
+
+Run `python3 -m unittest discover -s tests -p 'test_runpod_client.py'`. Record the result in the handoff. Suggested commit subject is `Fix CLI result handling and cover error responses`.
+
+## 2. Make endpoint identity and worker logs clear
+
+In `scripts/runpod_client.py`, use the endpoint already resolved by `_config()` for a short stderr message before health, status, and logs operations. Print it once per invocation, including during watch. Preserve the JSON body on health stdout. For 403 errors, show the target ID and suggest checking key access and shell overrides. Never echo a key, Authorization header, or full dotenv file.
+
+Keep `logs <job_id>` recognizable to existing callers. Make the default action for this image handler print the console path to the endpoint's Workers and Logs views, with the endpoint and job IDs for correlation. Explain the change in help and docs. Inventory uses of `--once`, `--interval`, and `--timeout` before changing their behavior. If job-output streaming is retained for compatibility, explicitly label it as such, handle the documented JSON response shape, and test it independently. This handler returns a single result. Its startup prints go to console worker logs. See the [RunPod operation reference](https://docs.runpod.io/serverless/endpoints/operation-reference) and [worker logging guide](https://docs.runpod.io/serverless/development/logs).
+
+Extend the offline tests. Verify that an exported endpoint ID overrides the value in the temporary dotenv, stderr names the same ID used for the request, health stdout parses as JSON, dummy credentials never appear, and worker-log guidance returns promptly without polling an unstaged job. Check `python3 scripts/runpod_client.py logs --help` against the implemented behavior. Commit the tested CLI change with a handoff update.
+
+## 3. Align the operating instructions
+
+Update the CLI examples in `README.md` and Step 11 and Troubleshooting in `docs/RUNBOOK.md`. Document the revised exit codes, console logs, and effective endpoint ID. Replace claims that queue or worker counts alone prove the cause with a short sequence: match IDs, inspect Requests, inspect Workers/system logs for placement and startup, then inspect application logs for pipeline readiness. Explain that an idle endpoint with zero minimum workers can receive an asynchronous request. Remove the advice to automatically cancel and resubmit. Keep the observed 5090 measurements labeled as a single run. The reported 3.9 s pipeline build excludes the preceding download step.
+
+Check all examples against CLI help and search both documents for stale references to SSE stdout, automatic resubmission, or idle/ready counts as capacity slots. Run the offline tests and `git diff --check`. Commit the documentation with its handoff update.
+
+## 4. Verify local access without creating a GPU job
+
+Check the effective local endpoint ID without printing secrets. Set only the endpoint ID in the existing ignored local configuration if needed. Preserve its other settings and account for an exported shell override. The intended target is `ntyh1pb0c5mwx0`. Run `python3 scripts/runpod_client.py health`. Acceptance requires that ID on stderr, a successful response, and valid health JSON on stdout. If access returns 403, record the status and endpoint in the handoff. The owner can provision a suitable key directly in their local environment. A secret should never enter Git or a chat transcript. Record the verification result in its own checkpoint. Do not cancel the earlier job on the other endpoint.
+
+## 5. Gather follow-up evidence during normal use
+
+- **Volume reuse.** On the next naturally occurring fresh worker, record worker ID, time, volume mount, and the first model-discovery log. Look for `model found at /runpod-volume/flux-3-image-klein` followed by pipeline readiness. A second request on the same warm worker cannot establish cross-worker persistence. If download recurs, inspect mount ID, resolved path, and required entries in `_model_ready` before changing download behavior.
+- **Tokenizer warning.** Record the exact model/tokenizer revision and pinned library version. Compare token IDs from the deployed tokenizer with the model publisher's reference tokenizer for ordinary text, punctuation, and multilingual prompts using identical special-token settings. If the reference is unavailable, record that limitation. If a reproducible mismatch affects this loader, propose the smallest loader-specific fix and preserve the failing input as a regression case. A warning alone is insufficient evidence to switch tokenizer behavior.
+- Record each observation separately. CLI work can finish while these checks await a fresh worker or a reference. A deployment change would be a separate decision supported by the results.
+
+## Checkpoint practice for Terra and DeepSeek
+
+At the start of each work session, read the handoff and inspect `git status -sb`, `git log -5 --oneline`, `git diff`, and `git diff --cached`. An interrupted session may have left useful edits ahead of the handoff. Reconcile those edits and rerun the named check before continuing.
+
+Update the handoff as soon as a test reproduces a bug, a verification passes, or a blocker appears. Commit each independently reviewable slice with its tests and handoff entry. Split a long checkpoint at a reproducible test or another coherent stopping point. If a limit is close, save a clearly labeled WIP checkpoint that names any failing test and the exact next action. Stage explicit project files and inspect the staged diff. Keep secrets, raw logs, and generated images out of commits.
+
+A local commit is sufficient for agents sharing this checkout. For another machine, transfer the checkpoint branch through the user's chosen Git workflow. Pushing main or a version tag triggers the image workflow. The CLI and documentation checkpoints require no image release.
