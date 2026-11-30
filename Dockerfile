@@ -49,4 +49,6 @@ WORKDIR /app
 COPY . /app
 RUN chmod +x /app/entrypoint.sh
 
-CMD ["/entrypoint.sh"]
+# Invoke bash explicitly: the script lives in the WORKDIR, and an absolute
+# interpreter path makes the container immune to a lost exec bit or CRLF shebang.
+CMD ["/bin/bash", "/app/entrypoint.sh"]
