@@ -2,12 +2,12 @@
 
 Updated 2026-11-30, Asia/Ho_Chi_Minh. Read [TERRA_PLAN.md](TERRA_PLAN.md) for implementation details and acceptance checks.
 
-**Next action:** Start checkpoint 1 by reproducing the false-success exit code with a stdlib test for a COMPLETED job containing `output.error`. Baseline implementation commit: `180e34c`. See `git log -5 --oneline` for subsequent checkpoints.
+**Next action:** Start checkpoint 2 by displaying the effective endpoint ID and correcting the CLI worker-log guidance. See `git log -5 --oneline` for checkpoint commits.
 
 | Checkpoint | State | Evidence or next check |
 |---|---|---|
 | Dashboard smoke test | Passed | Endpoint `ntyh1pb0c5mwx0`, job `0db145a0-ed0c-44c9-8b46-7a313b049293-e2`, RTX 5090, 768 × 768 WebP, FP8. Delay 32.61 s, execution 30.22 s, peak allocated VRAM 17.88 GB. |
-| 1. CLI exit codes | Pending | Add failure fixture and run isolated unittest suite. |
+| 1. CLI exit codes | Complete | Reproduced false-success responses and corrected sync and status exit codes. `python3 -m unittest discover -s tests -p test_runpod_client.py` passed (4 tests). |
 | 2. Endpoint identity and logs | Pending | CLI currently calls job-output stream for startup logs. |
 | 3. README and runbook | Pending | Check examples against updated CLI. |
 | 4. Local health | Pending | Last check used `oib2uz5m50punv`. Dashboard endpoint returned 403 with the then-current key. Leave the earlier queued job alone. |

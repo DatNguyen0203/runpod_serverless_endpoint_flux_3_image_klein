@@ -145,6 +145,13 @@ def report(output, job_id, out_dir):
             print(f"  {item}")
 
 
+
+def _result_exit_code(result):
+    output = result.get("output")
+    if result.get("error") or (isinstance(output, dict) and output.get("error")):
+        return 1
+    return 0 if result.get("status") == "COMPLETED" else 1
+
 def cmd_run(args):
     key, endpoint, base = _config()
     payload = _load_input(args.input, args.prompt)
@@ -155,13 +162,20 @@ def cmd_run(args):
     summary = {k: result[k] for k in ("id", "status", "error") if result.get(k) is not None}
     print(json.dumps(summary or result))
     if args.sync:
-        report(result.get("output") or result, job_id, args.out_dir)
+        if result.get("output") is not None:
+            report(result["output"], job_id, args.out_dir)
+        if result.get("status") not in TERMINAL_STATUSES and job_id:
+            print(
+                f"job is pending; next: python scripts/runpod_client.py status {job_id} --watch",
+                file=sys.stderr,
+            )
+        return _result_exit_code(result)
     elif job_id:
         print(
             f"queued; next: python scripts/runpod_client.py status {job_id} --watch",
             file=sys.stderr,
         )
-    return 0
+    return 1 if result.get("error") or result.get("status") in ("FAILED", "CANCELLED", "TIMED_OUT") else 0
 
 
 QUEUE_HINT = (
@@ -197,7 +211,7 @@ def cmd_status(args):
     print(json.dumps(metadata, indent=2))
     if result.get("output"):
         report(result["output"], args.job_id, args.out_dir)
-    return 0 if result.get("status") == "COMPLETED" else 1
+    return _result_exit_code(result)
 
 
 def _stream_once(key, base, endpoint, job_id, timeout):
