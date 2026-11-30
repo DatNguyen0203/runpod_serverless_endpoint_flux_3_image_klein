@@ -2,7 +2,7 @@
 
 Updated 2026-11-30, Asia/Ho_Chi_Minh. Read [TERRA_PLAN.md](TERRA_PLAN.md) for implementation details and acceptance checks.
 
-**Next action:** Prioritize the 1080p cost acceptance section of TERRA_PLAN.md. Confirm isolated versus batch traffic and required quality at 8 steps, then deploy the crop-enabled release and validate its billing across a worker lifetime. Benchmark evidence is in benchmark_2026-11-30.json. Checkpoint 2 follows. See `git log -5 --oneline` for checkpoint commits.
+**Next action:** Prioritize the 1080p cost acceptance section of TERRA_PLAN.md. Production is confirmed batch. Evaluate Bulk Requests using the new TERRA_PLAN.md section, confirm the actual discount, deploy the crop-enabled release, and measure a pilot including full charges. Benchmark evidence is in benchmark_2026-11-30.json. Checkpoint 2 follows. See `git log -5 --oneline` for checkpoint commits.
 
 | Checkpoint | State | Evidence or next check |
 |---|---|---|
@@ -26,3 +26,5 @@ Three jobs were submitted. The first used the requested 1080 height against the 
 The API reported cached pipeline load time 42.08 s. It appears on each response but belongs to this worker's initial load, so count it once. At the earlier screenshot rate of $0.00052/s, 8-step execution is $0.00283972 and 16-step execution is $0.00511524. These are estimates using an unconfirmed current rate. Full cold-start, idle, disk and persistent storage costs still require billing evidence. An isolated request with 42.08 s initialization exceeds the ceiling. A burst may amortize that initialization. Under ideal continuous processing at the 8-step measurement, startup plus 5 s final idle would require at least 12 images to get compute alone below $0.005/image. Gaps, retries and storage increase that requirement.
 
 The saveEndpoint partial mutation defaulted workersMax to 3. A subsequent explicit mutation restored workersMin=0 and workersMax=1 alongside idleTimeout=5. Retain explicit worker bounds in future changes. The crop-enabled code remains local and has not been released. Quality acceptance on representative prompts and the total billed price remain open.
+
+Owner confirmed batch production. Researched RunPod Bulk Requests. The advertised discount is up to 30%, with actual tier unverified. At the earlier screenshot rate and full 30% discount, measured 16-step execution projects to $0.003581/image and 8-step to $0.001988/image before other costs. No bulk batch has been submitted or finalized.
